@@ -1,0 +1,6 @@
+# Data sources
+
+One row per dataset, added in the commit that first uses it. Checksum is SHA-256 (`geoframe.data.sha256sum`). `redistribute_public` records whether derived outputs may be published (profiles/research-code.md, Data governance: licence-gated export). Licence-gated export is the default: licensed raw data is never redistributed outside the terms recorded here. `redistribute_public` is `true` or `false`, lower case; conditions on publishing go in Notes. A project's own CLI may write these rows. A dataset held as many files gets one row: the Checksum cell names the fetch log and the file count, for example `see manifest/fetches.jsonl, 47 files`, and the per-file checksums and paths stay in the fetch log. The fetch log is `<data root>/manifest/fetches.jsonl`, outside git and append-only, and it is separate from this file: the project writes one JSON line per fetched file, with `dataset`, `as_of`, `fetched_on`, `url`, `checksum`, `path` (relative to the data root) and `created`. A note must not describe one file or folder as if it were all of them. A committed excerpt of a licensed dataset gets its own row with `fixture excerpt` in Notes.
+
+| Source | URL | Licence | Fetch date | Checksum | CRS | redistribute_public | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |

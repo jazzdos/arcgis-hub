@@ -1,0 +1,82 @@
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+_build/
+
+# STANDARDS.md section 5 required entries
+.worktrees/
+.env
+.env.*
+MACHINES.md
+data/
+outputs/
+*.log
+CLAUDE.local.md
+
+# Raster, vector, point cloud and archive formats never enter git, wherever they sit
+*.tif
+*.tiff
+*.cog
+*.jp2
+*.vrt
+*.zarr/
+*.nc
+*.h5
+*.hdf5
+*.zip
+*.tar
+*.gz
+*.7z
+*.parquet
+*.feather
+*.npy
+*.npz
+*.gpkg
+*.geojson
+*.shp
+*.shx
+*.dbf
+*.prj
+*.kml
+*.kmz
+*.fgb
+*.gpx
+*.gdb/
+*.las
+*.laz
+
+# Scratch and intermediate
+scratch/
+tmp/
+
+# data/ is ignored above at any depth. The leading slash re-opens only the root data/, so its source
+# manifest, which the research-code profile requires, is tracked and a nested data/ stays ignored.
+!/data/
+data/*
+!data/SOURCES.md
+
+# outputs/ is ignored above at any depth. The root outputs/ is re-opened only for its .gitkeep, so a
+# new project has the folder and everything written into it stays ignored.
+!/outputs/
+outputs/*
+!outputs/.gitkeep
+
+# Synthetic test fixtures are the only archives that belong in git. Uncomment when a test needs one.
+# !tests/fixtures/**/*.zip
+
+# dbt and DuckDB: uncomment when the project has a dbt/ folder or a DuckDB file in the repo.
+# dbt/target/
+# dbt/dbt_packages/
+# dbt/logs/
+# logs/
+# *.duckdb
+# *.duckdb.wal
