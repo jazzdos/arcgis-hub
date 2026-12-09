@@ -3,6 +3,7 @@ status: active
 standards: ~/Documents/standards/STANDARDS.md
 
 @AGENTS.md
+@geospatial-practices.md
 
 ## Claude Code
 

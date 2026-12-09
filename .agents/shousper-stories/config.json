@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "storiesDir": "stories",
+  "merge": "self",
+  "gates": {
+    "test": {
+      "kind": "command",
+      "run": "conda run -n arcgis-hub pytest -q"
+    },
+    "lint": {
+      "kind": "command",
+      "run": "conda run -n arcgis-hub sh -c 'ruff check src tests pro && ruff format --check src tests pro && mypy src pro'"
+    }
+  },
+  "defaults": {
+    "feature": ["test", "lint"],
+    "bug": ["test", "lint"],
+    "chore": ["test", "lint"],
+    "task": ["test", "lint"]
+  },
+  "gateLock": true,
+  "budgets": {
+    "maxStalls": 3,
+    "maxFixRoundsPerStory": 3
+  }
+}

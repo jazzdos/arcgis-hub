@@ -1,0 +1,14 @@
+# Adapted from bushfire-exposure/deploy/systemd/fire-exposure-alert@.service.
+[Unit]
+Description=Post a Discord alert that %i failed
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO_DIR@
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+LoadCredential=op-service-account-token:%h/.config/credstore/op-service-account-token
+ExecStart=/bin/sh -ec 'OP_SERVICE_ACCOUNT_TOKEN="$$(cat "$$CREDENTIALS_DIRECTORY/op-service-account-token")"; \
+    export OP_SERVICE_ACCOUNT_TOKEN; \
+    url="$$(op run --no-masking --env-file .env.tpl -- printenv DISCORD_WEBHOOK_URL)"; \
+    echo "url = $$url" | curl -fsS -m 10 -o /dev/null -K - \
+    --form-string "content=arcgis-hub: %i failed on %H; see journalctl --user -u %i and the run records"'

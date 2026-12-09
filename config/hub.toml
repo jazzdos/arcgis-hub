@@ -1,0 +1,20 @@
+# arcgis-hub settings. No secrets here: credentials come from 1Password at run time.
+org_url = "https://www.arcgis.com"
+# Refuse a publish whose projected yearly storage burn passes this many credits (of 200).
+credit_ceiling = 150
+credits_per_10mb_month = 2.4
+# Hosted size is estimated as this multiple of the file geodatabase size.
+size_factor = 1.5
+
+[folders]
+accu = "accu-tracker"
+bushfire = "bushfire-exposure"
+
+[accu]
+export_dir = "/mnt/data/accu-tracker/reports/export"
+
+[bushfire]
+site_url = "https://dezbazxl8aqhc.cloudfront.net"
+window_days = 365
+stale_fail_days = 3
+refresh_days = 5

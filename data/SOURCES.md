@@ -4,3 +4,5 @@ One row per dataset, added in the commit that first uses it. Checksum is SHA-256
 
 | Source | URL | Licence | Fetch date | Checksum | CRS | redistribute_public | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| accu-tracker export (manifest format_version 1) | luminosity: /mnt/data/accu-tracker/reports/export/manifest.json | CC BY 4.0; offsets CC BY-NC 4.0 (from each manifest entry) | each run | manifest SHA-256 in the run record | EPSG:4326 | false | Read on the same host. Hosted only in the private org; offset free-text and party fields are never exported upstream. |
+| bushfire-exposure public site | https://dezbazxl8aqhc.cloudfront.net/status.json and data/ | ODbL 1.0 (bushfire-exposure ADR 0004) | each run | content digest in the run record | EPSG:4326 | true | Attribution: OpenStreetMap contributors; NASA FIRMS; ABS (CC BY 4.0); DEA Hotspots. Sample map book pages may appear in the README with this attribution. |

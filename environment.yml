@@ -1,0 +1,38 @@
+# CI builds its environment from this file and caches it under a key taken from the file.
+# After every change here, rewrite environment.lock.yml with the command in AGENTS.md.
+# arcgis comes from PyPI (geospatial-framework ADR 0001 allows pip for packages absent from
+# conda-forge). Its runtime dependencies are listed here so pip pulls as little as possible;
+# arcgis pins pandas>=3.0,<3.1.
+name: arcgis-hub
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pandas>=3.0,<3.1
+  - numpy>=2.3,<3
+  - geopandas
+  - pyogrio
+  - pyarrow>=17,<24
+  - shapely
+  - dask>=2026.1.2
+  - matplotlib-base
+  - pillow
+  - lxml
+  - cryptography
+  - requests>=2.32.3
+  - requests-oauthlib
+  - requests-toolbelt
+  - pydantic>=2.8.2,<3
+  - networkx>=3.3,<4
+  - ujson
+  - cachetools
+  - keyring
+  - truststore
+  - pytest
+  - ruff
+  - mypy
+  - pip
+  - setuptools
+  - pip:
+      - arcgis>=2.4.4,<2.5

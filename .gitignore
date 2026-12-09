@@ -16,6 +16,7 @@ _build/
 .worktrees/
 .env
 .env.*
+!.env.tpl
 MACHINES.md
 data/
 outputs/

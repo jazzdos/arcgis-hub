@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arcgis-hub"
+version = "0.1.0"
+description = "Publish the owner's geospatial project outputs to a private ArcGIS Online org."
+readme = "README.md"
+requires-python = ">=3.12"
+# Runtime dependencies come from environment.yml (geospatial-framework ADR 0001).
+dependencies = []
+
+[project.scripts]
+hub = "arcgis_hub.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+arcgis_hub = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+warn_return_any = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "live: publishes to the real ArcGIS Online org; needs credentials",
+    "live_contract: reads the real accu-tracker export and bushfire-exposure site",
+]
+addopts = "-m 'not live and not live_contract'"

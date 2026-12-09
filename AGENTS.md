@@ -9,8 +9,40 @@ Design: `docs/plans/2026-12-09-arcgis-hub-design.md`.
 
 ## Status
 
-Design approved 2026-12-09. Nothing is built yet. Next: the implementation
-plan, starting from the geospatial-framework project template.
+Version 1 code complete on branch feature/arcgis-hub: accu and bushfire feeds, publisher,
+`hub` CLI, map book script, systemd units. Not yet deployed. Next: docs/runbook.md
+sections 1 to 4. The bushfire feed waits for bushfire-exposure's `data/postal_areas.geojson`.
+
+## Verification
+
+Run in this order, one command per line, so a failure names its step:
+
+    conda activate arcgis-hub
+    ruff check src tests pro
+    ruff format --check src tests pro
+    mypy src pro
+    pytest -q
+
+Live tests are opt-in: `pytest -m live` (needs credentials, see docs/runbook.md) and
+`pytest -m live_contract`.
+
+After changing `environment.yml`, recreate the environment and rewrite the lock:
+
+    conda env export --no-builds | grep -v -E '^prefix:|^ +- (arcgis-hub|geoframe)==' | sed '${/^  - pip:$/d;}' > environment.lock.yml
+
+## Layout
+
+    config/hub.toml          settings (no secrets)
+    src/arcgis_hub/          feeds/, fgdb, agol (only arcgis importer), publish, registry,
+                             budget, runs, content, mapbook, cli
+    pro/make_map_book.py     run in ArcGIS Pro's Python on susanna
+    system/                  systemd units and install.sh for luminosity
+    .env.tpl                 1Password references
+    content/                 backed-up web content definitions
+    docs/runbook.md          human steps
+
+Data root: `~/data/arcgis-hub` (lux), `/mnt/data/arcgis-hub` (luminosity), with
+`registry.json`, `runs/`, `cache/` and `interim/fgdb/`.
 
 ## Hard rules
 
@@ -29,3 +61,8 @@ plan, starting from the geospatial-framework project template.
   attribution travel into the item metadata.
 - The repo is public: tracked files hold no absolute home path, IP
   address, email address or ssh username (STANDARDS section 5).
+
+## Locked decisions
+
+- 0001: private ArcGIS for Personal Use org, career use only; Python publisher on luminosity;
+  Pro on susanna for the map book only; v1 feeds accu-tracker and bushfire-exposure.

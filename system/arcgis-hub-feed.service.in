@@ -1,0 +1,22 @@
+# Template for install.sh, which writes arcgis-hub-<feed>.service with @FEED@ replaced.
+# Adapted from accu-tracker/system/accu-tracker.service and bushfire-exposure's units.
+[Unit]
+Description=arcgis-hub publish @FEED@
+After=network-online.target
+Wants=network-online.target
+OnFailure=arcgis-hub-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO_DIR@
+Environment=ARCGIS_HUB_DATA=@DATA_ROOT@
+Environment=PATH=@ENV_PREFIX@/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+StandardOutput=append:%h/logs/arcgis-hub/@FEED@.log
+StandardError=inherit
+LoadCredential=op-service-account-token:%h/.config/credstore/op-service-account-token
+LoadCredential=kuma-push-url:%h/.config/credstore/arcgis-hub-@FEED@-kuma-push-url
+ExecStart=/bin/sh -ec 'OP_SERVICE_ACCOUNT_TOKEN="$$(cat "$$CREDENTIALS_DIRECTORY/op-service-account-token")"; \
+    export OP_SERVICE_ACCOUNT_TOKEN; \
+    exec op run --env-file .env.tpl -- @ENV_PREFIX@/bin/hub publish @FEED@'
+# Runs only after ExecStart succeeds, so a missed run alerts through the Kuma push monitor.
+ExecStartPost=/bin/sh -c 'curl -fsS -m 10 -o /dev/null "$$(cat "$$CREDENTIALS_DIRECTORY/kuma-push-url")?status=up&msg=OK"'
