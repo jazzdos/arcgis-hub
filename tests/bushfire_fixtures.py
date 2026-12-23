@@ -14,6 +14,14 @@ def _square(x: float, y: float) -> list[list[list[float]]]:
     return [[[x, y], [x + 0.1, y], [x + 0.1, y + 0.1], [x, y + 0.1], [x, y]]]
 
 
+def _outline(code: str, x: float) -> dict[str, object]:
+    """6056 has two parts, so the layer mixes Polygon and MultiPolygon as the real one does."""
+    if code == "6056":
+        parts = [_square(x, -32), _square(x + 0.2, -32)]
+        return {"type": "MultiPolygon", "coordinates": parts}
+    return {"type": "Polygon", "coordinates": _square(x, -32)}
+
+
 def _collection(features: list[dict[str, object]]) -> bytes:
     return json.dumps({"type": "FeatureCollection", "features": features}).encode()
 
@@ -23,7 +31,7 @@ def site_files(latest: str = "2026-12-08") -> dict[str, bytes]:
         {
             "type": "Feature",
             "properties": {"poa_code_2021": code},
-            "geometry": {"type": "Polygon", "coordinates": _square(115 + i, -32)},
+            "geometry": _outline(code, 115 + i),
         }
         for i, code in enumerate(["6000", "6056", "6558"])
     ]

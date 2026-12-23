@@ -25,5 +25,9 @@ class BudgetError(HubError):
     """The projected yearly credit burn passes the ceiling."""
 
 
+class LockTimeoutError(HubError):
+    """Another publish held the hub lock for the whole wait."""
+
+
 class CredentialError(Exception):
     """Missing credentials or a failed sign-in; exit 3."""

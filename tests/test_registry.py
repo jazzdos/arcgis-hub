@@ -30,6 +30,7 @@ def test_rebuild_from_tags(tmp_path: Path) -> None:
         write_zipped_fgdb(layer, tmp_path), "T", ["arcgis-hub", "layer:t"], "f"
     )
     service = client.publish(source, "arcgis_hub_t")
+    client.update_metadata(service, {"tags": "arcgis-hub,layer:t"})
     rebuilt = Registry.rebuild(client)
     assert rebuilt.entries == {"t": Entry(service, source, 2)}
     assert rebuilt.feeds == {}

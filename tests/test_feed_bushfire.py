@@ -3,11 +3,13 @@
 from datetime import date
 from pathlib import Path
 
+import pyogrio
 import pytest
 
 from arcgis_hub.errors import ContractError, StaleUpstreamError
 from arcgis_hub.feeds.bushfire import read_bushfire
-from tests.bushfire_fixtures import FakeFetcher, site_files
+from arcgis_hub.fgdb import write_zipped_fgdb
+from tests.bushfire_fixtures import HEADER, FakeFetcher, site_files
 
 TODAY = date(2026, 12, 9)
 TINY = (1, 10)
@@ -28,6 +30,30 @@ def test_returns_three_layers(tmp_path: Path) -> None:
     ]
     assert all(layer.licence == "ODbL 1.0" for layer in result.layers)
     assert result.notes == ()
+
+
+def _window(files: dict[str, bytes], tmp_path: Path) -> tuple[set[str], set[str]]:
+    frame = _read(files, tmp_path).layers[0].frame
+    return set(frame["window_start"]), set(frame["window_end"])
+
+
+def test_window_start_is_the_first_date_with_rows(tmp_path: Path) -> None:
+    assert _window(site_files(), tmp_path) == ({"2026-12-06"}, {"2026-12-08"})
+
+
+def test_history_before_the_window_does_not_move_window_start(tmp_path: Path) -> None:
+    files = site_files()
+    files["data/history/2026-11-20.csv"] = (
+        HEADER + "2026-11-20,6000,1000,2,1,1.5,1.2,default,v1\n"
+    ).encode()
+    assert _window(files, tmp_path) == ({"2026-12-06"}, {"2026-12-08"})
+
+
+def test_every_layer_writes_to_a_geodatabase(tmp_path: Path) -> None:
+    for layer in _read(site_files(), tmp_path).layers:
+        write_zipped_fgdb(layer, tmp_path / "fgdb")
+        gdb = tmp_path / "fgdb" / f"{layer.name}.gdb"
+        assert pyogrio.read_info(gdb, layer=layer.name)["features"] == len(layer.frame)
 
 
 def test_same_content_gives_the_same_version(tmp_path: Path) -> None:

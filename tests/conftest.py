@@ -10,7 +10,7 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 import pytest
-from shapely.geometry import Polygon
+from shapely.geometry import MultiPolygon, Polygon
 
 TINY_ACCU_BOUNDS = {"project-areas.geojson": (1, 10), "offsets": (1, 10), "trend.parquet": (1, 10)}
 OFFSETS_ATTRIBUTION = "WA Offsets Register (DWER-078), Government of Western Australia."
@@ -56,7 +56,11 @@ def accu_export(tmp_path: Path) -> Path:
             "mk_p_value": [0.03, None, 0.2],
             "fitted_years": [6, 0, 5],
         },
-        geometry=[square(115, -32), square(116, -32), square(117, -32)],
+        geometry=[
+            square(115, -32),
+            square(116, -32),
+            MultiPolygon([square(117, -32), square(117.2, -32)]),
+        ],
         crs="EPSG:4326",
     )
     offsets = gpd.GeoDataFrame(
@@ -74,7 +78,7 @@ def accu_export(tmp_path: Path) -> Path:
             "is_small_site": [False, None],
             "surroundings_class": ["greener", "not_compared"],
         },
-        geometry=[square(118, -33), square(119, -33)],
+        geometry=[square(118, -33), MultiPolygon([square(119, -33), square(119.2, -33)])],
         crs="EPSG:4326",
     )
     trend = pd.DataFrame(

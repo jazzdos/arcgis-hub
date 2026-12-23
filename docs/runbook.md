@@ -11,6 +11,8 @@ Human steps, in order. Nothing here runs in the test gates.
    `password` and `DISCORD_WEBHOOK_URL` (copy the login from the `Dev` vault).
 4. From lux: `ARCGIS_HUB_LIVE=1 op run --env-file .env.tpl -- conda run -n arcgis-hub pytest -m live -v`.
    This answers the design's open questions 1 and 3 (sign-in, overwrite from a file geodatabase).
+   It also confirms that hosted layers carry the hub's tags, which the privacy and credit
+   checks depend on.
 
 ## 2. luminosity
 
@@ -38,9 +40,11 @@ journalctl --user -u arcgis-hub-accu.service -n 50
 ARCGIS_HUB_DATA=/mnt/data/arcgis-hub op run --env-file .env.tpl -- micromamba run -n arcgis-hub hub status
 ```
 
-The bushfire feed fails its contract check until bushfire-exposure publishes
-`data/postal_areas.geojson`. Update the standards repo's `inventory/luminosity.md` in the
-same change.
+bushfire-exposure has published `data/postal_areas.geojson` since 2026-12-17. Each bushfire
+run asks for every date in the 365-day window that it has not cached, so a run takes about a
+minute longer while the site holds little history. If both services start together, the second
+waits up to 15 minutes for the first. If the first is still running then, the second fails and
+alerts. Update the standards repo's `inventory/luminosity.md` in the same change.
 
 ## 3. susanna (ArcGIS Pro)
 

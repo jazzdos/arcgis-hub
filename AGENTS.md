@@ -9,9 +9,9 @@ Design: `docs/plans/2026-12-09-arcgis-hub-design.md`.
 
 ## Status
 
-Version 1 code complete on branch feature/arcgis-hub: accu and bushfire feeds, publisher,
-`hub` CLI, map book script, systemd units. Not yet deployed. Next: docs/runbook.md
-sections 1 to 4. The bushfire feed waits for bushfire-exposure's `data/postal_areas.geojson`.
+Version 1 code complete: accu and bushfire feeds, publisher, `hub` CLI, map book script,
+systemd units. Both feeds read and write their real exports, checked 2026-12-23. Nothing has
+run against ArcGIS Online yet. Not deployed. Next: docs/runbook.md sections 1 to 4.
 
 ## Verification
 
@@ -25,6 +25,9 @@ Run in this order, one command per line, so a failure names its step:
 
 Live tests are opt-in: `pytest -m live` (needs credentials, see docs/runbook.md) and
 `pytest -m live_contract`.
+`pytest -m live_contract` also writes each real layer to a file geodatabase, so run it after
+any change to a feed or to `fgdb.py`. Off luminosity, its accu half reads the export from
+`ACCU_EXPORT_DIR` and is skipped if no export is there.
 
 After changing `environment.yml`, recreate the environment and rewrite the lock:
 

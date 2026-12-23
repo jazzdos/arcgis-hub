@@ -36,7 +36,12 @@ def write_zipped_fgdb(layer: Layer, out_dir: Path) -> Path:
     zip_path = out_dir / f"{layer.name}.zip"
     shutil.rmtree(gdb, ignore_errors=True)
     zip_path.unlink(missing_ok=True)
-    pyogrio.write_dataframe(_narrow_ints(layer.frame), gdb, layer=layer.name, driver="OpenFileGDB")
+    # A file geodatabase layer has one geometry type, and the real exports mix Polygon and
+    # MultiPolygon. Promoting every time also keeps the type the same between overwrites.
+    options = {"promote_to_multi": True} if layer.kind == "feature" else {}
+    pyogrio.write_dataframe(
+        _narrow_ints(layer.frame), gdb, layer=layer.name, driver="OpenFileGDB", **options
+    )
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(gdb.rglob("*")):
             if path.is_file():

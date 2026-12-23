@@ -23,8 +23,20 @@ class ItemInfo:
     access: str
 
 
+def _item_info(item: Any) -> ItemInfo:
+    return ItemInfo(
+        id=str(item.id),
+        type=str(item.type),
+        title=str(item.title),
+        tags=tuple(item.tags),
+        size=int(item.size or 0),
+        access=str(item.access),
+    )
+
+
 class HubClient(Protocol):
     def items(self, tag: str) -> list[ItemInfo]: ...
+    def item(self, item_id: str) -> ItemInfo: ...
     def add_fgdb(self, zip_path: Path, title: str, tags: Sequence[str], folder: str) -> str: ...
     def publish(self, source_item_id: str, service_name: str) -> str: ...
     def overwrite(self, service_item_id: str, zip_path: Path) -> None: ...
@@ -60,18 +72,10 @@ class ArcGISClient:
     def items(self, tag: str) -> list[ItemInfo]:
         owner = self._gis.users.me.username
         found = self._gis.content.search(query=f'tags:"{tag}" AND owner:{owner}', max_items=1000)
-        return [
-            ItemInfo(
-                id=str(item.id),
-                type=str(item.type),
-                title=str(item.title),
-                tags=tuple(item.tags),
-                size=int(item.size or 0),
-                access=str(item.access),
-            )
-            for item in found
-            if tag in item.tags
-        ]
+        return [_item_info(item) for item in found if tag in item.tags]
+
+    def item(self, item_id: str) -> ItemInfo:
+        return _item_info(self._item(item_id))
 
     def add_fgdb(self, zip_path: Path, title: str, tags: Sequence[str], folder: str) -> str:
         from arcgis.gis import ItemProperties, ItemTypeEnum

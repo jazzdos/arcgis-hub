@@ -45,6 +45,7 @@ def item_properties(layer: Layer, result: FeedResult) -> dict[str, str]:
         ),
         "licenseInfo": layer.licence,
         "accessInformation": layer.attribution,
+        "tags": ",".join(hub_tags(result.feed, layer.name)),
     }
 
 
@@ -121,6 +122,14 @@ def publish_feed(
         registry.entries[layer.name] = entry
         registry.save(registry_path)
         client.update_metadata(entry.service_item_id, item_properties(layer, result))
+        # Read by ID, not through items(): the search index can lag behind a new item.
+        tags = client.item(entry.service_item_id).tags
+        missing = [tag for tag in hub_tags(result.feed, layer.name) if tag not in tags]
+        if missing:
+            raise PublishError(
+                f"{layer.name}: hosted layer lacks tags {', '.join(missing)}; "
+                "the privacy and credit checks find layers by tag"
+            )
         hosted = client.count(entry.service_item_id)
         if hosted != len(layer.frame):
             raise PublishError(

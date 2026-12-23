@@ -80,14 +80,44 @@ def test_missing_credentials_exit_3(setup, monkeypatch: pytest.MonkeyPatch) -> N
     assert cli.main(["publish", "accu"], **kwargs) == 3
 
 
-def test_held_lock_exits_0_without_a_run(setup) -> None:  # type: ignore[no-untyped-def]
+def test_lock_held_for_the_whole_wait_exits_1_and_records_it(  # type: ignore[no-untyped-def]
+    setup, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    kwargs, client = setup
+    monkeypatch.setattr(cli, "LOCK_WAIT_S", 0.0)
+    monkeypatch.setattr(cli, "LOCK_POLL_S", 0.0)
+    lock = kwargs["paths"].lock_file
+    lock.parent.mkdir(parents=True)
+    with lock.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        assert cli.main(["publish", "accu"], **kwargs) == 1
+    [record] = _records(kwargs)
+    assert record["result"] == "failed" and "LockTimeoutError" in str(record["error"])
+    assert "LockTimeoutError: another publish held the lock" in capsys.readouterr().err
+    assert client.store == {}
+
+
+def test_lock_released_during_the_wait_publishes(  # type: ignore[no-untyped-def]
+    setup, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     kwargs, client = setup
     lock = kwargs["paths"].lock_file
     lock.parent.mkdir(parents=True)
     with lock.open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
+        sleeps: list[float] = []
+
+        def release(seconds: float) -> None:
+            sleeps.append(seconds)
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+        monkeypatch.setattr(cli.time, "sleep", release)
         assert cli.main(["publish", "accu"], **kwargs) == 0
-    assert client.store == {}
+    assert sleeps == [cli.LOCK_POLL_S]
+    [record] = _records(kwargs)
+    assert record["result"] == "published"
+    assert len([s for s in client.store.values() if s["type"] == "Feature Service"]) == 3
+    assert capsys.readouterr().out.count("waiting for it to finish") == 1
 
 
 def test_check_and_status(setup, capsys: pytest.CaptureFixture[str]) -> None:  # type: ignore[no-untyped-def]

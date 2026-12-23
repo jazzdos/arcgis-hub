@@ -62,37 +62,33 @@ def sync_history(
 ) -> dict[date, bytes]:
     """Bring the cached history up to date and return every file in the window.
 
-    Dates older than the refresh window are fetched once; a date with no file is remembered
-    in absent.json so it is not asked for again. The last ``refresh_days`` dates are always
-    fetched because bushfire-exposure revises them.
+    A cached file older than the refresh window is reused without a request. Every date
+    with no cached file is requested on every run, because bushfire-exposure can backfill
+    older history. A missing date costs about 0.15 s, so a year of missing dates adds
+    about a minute to a run. The last ``refresh_days`` dates are always requested because
+    bushfire-exposure revises them.
     """
     history_dir = cache_dir / "history"
     history_dir.mkdir(parents=True, exist_ok=True)
-    absent_file = cache_dir / "absent.json"
-    absent = set(json.loads(absent_file.read_text())) if absent_file.is_file() else set()
     days = window_dates(latest, window_days)
     refresh_from = latest - timedelta(days=refresh_days - 1)
     found: dict[date, bytes] = {}
     for day in days:
         name = day.isoformat()
         path = history_dir / f"{name}.csv"
-        if day < refresh_from and (path.is_file() or name in absent):
-            if path.is_file():
-                found[day] = path.read_bytes()
+        if day < refresh_from and path.is_file():
+            found[day] = path.read_bytes()
             continue
         data = fetcher.get(f"data/history/{name}.csv")
         if data is None:
-            absent.add(name)
             path.unlink(missing_ok=True)
         else:
-            absent.discard(name)
             path.write_bytes(data)
             found[day] = data
     keep = {day.isoformat() for day in days}
     for old in history_dir.glob("*.csv"):
         if old.stem not in keep:
             old.unlink()
-    absent_file.write_text(json.dumps(sorted(absent & keep)))
     return found
 
 
@@ -236,7 +232,9 @@ def read_bushfire(
     buffers["radius_m"] = buffers["radius_m"].astype("int32")
     buffers["hotspots"] = buffers["hotspots"].astype("int32")
 
-    window_start = window_dates(latest, window_days)[0]
+    # The source writes a file only for dates with rows. This is the first date with data,
+    # not proof that earlier dates in the window were quiet.
+    window_start = daily["utc_date"].min().date()
     digest = hashlib.sha256()
     digest.update(latest.isoformat().encode())
     digest.update(daily.to_csv(index=False).encode())

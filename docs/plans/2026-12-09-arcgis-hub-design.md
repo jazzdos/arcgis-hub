@@ -192,6 +192,18 @@ missing file.
   check, ruff format check, mypy). GitHub Actions runs the same offline
   suite with no secrets.
 
+## Corrections from the first check against real data (2026-12-23)
+
+- Real layers mix Polygon and MultiPolygon, so every feature layer is written as
+  MultiPolygon.
+- `window_start` is the first date with published history (2026-11-17 on the day of the
+  check), not the nominal 365-day start. The window held 2,826 rows, not about 47,000.
+- Missing history dates are requested on every run, so a backfill is picked up.
+- A publish waits up to 15 minutes for the lock and then fails with an alert, instead of
+  exiting 0.
+- Tags are set and checked on each hosted layer, because the privacy and credit checks find
+  layers by tag.
+
 ## Out of scope for version 1
 
 - swan-wetland-change (needs a read-only AWS key on luminosity and a

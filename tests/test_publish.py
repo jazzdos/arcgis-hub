@@ -1,5 +1,6 @@
 """publish_feed creates, overwrites, verifies and records; it never publishes half a feed."""
 
+from collections.abc import Mapping
 from pathlib import Path
 
 import pandas as pd
@@ -65,6 +66,26 @@ def test_first_publish_creates_tags_and_metadata(tmp_path: Path, settings: Setti
     assert service["metadata"]["licenseInfo"] == "CC BY 4.0"
     assert service["metadata"]["accessInformation"] == "CER"
     assert client.store[entry.source_item_id]["folder"] == "accu-tracker"
+
+
+class TagDroppingClient(FakeClient):
+    def update_metadata(self, item_id: str, properties: Mapping[str, str]) -> None:
+        super().update_metadata(item_id, {k: v for k, v in properties.items() if k != "tags"})
+
+
+def test_missing_tags_fail_the_publish(tmp_path: Path, settings: Settings) -> None:
+    with pytest.raises(PublishError, match="accu_trend: .*source:accu"):
+        run(feed("v1"), TagDroppingClient(), tmp_path, settings)
+    assert Registry.load(tmp_path / "registry.json").feeds == {}
+
+
+def test_overwrite_restores_lost_tags(tmp_path: Path, settings: Settings) -> None:
+    client = FakeClient()
+    run(feed("v1"), client, tmp_path, settings)
+    service_id = Registry.load(tmp_path / "registry.json").entries["accu_trend"].service_item_id
+    client.store[service_id]["tags"] = ()
+    run(feed("v2"), client, tmp_path, settings)
+    assert client.store[service_id]["tags"] == ("arcgis-hub", "source:accu", "layer:accu_trend")
 
 
 def test_same_version_is_unchanged(tmp_path: Path, settings: Settings) -> None:
