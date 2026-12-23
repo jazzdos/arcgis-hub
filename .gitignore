@@ -81,3 +81,6 @@ outputs/*
 # logs/
 # *.duckdb
 # *.duckdb.wal
+
+# story CLI per-machine state
+.agents/shousper-stories/local/
