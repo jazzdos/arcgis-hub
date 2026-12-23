@@ -6,6 +6,7 @@ import argparse
 import fcntl
 import os
 import sys
+import time
 import traceback
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
@@ -16,7 +17,7 @@ from arcgis_hub.agol import HUB_TAG, ArcGISClient, HubClient
 from arcgis_hub.budget import annual_credits
 from arcgis_hub.config import Paths, Settings
 from arcgis_hub.content import backup_content
-from arcgis_hub.errors import CredentialError, HubError
+from arcgis_hub.errors import CredentialError, HubError, LockTimeoutError
 from arcgis_hub.feeds.accu import read_accu
 from arcgis_hub.feeds.bushfire import HttpFetcher, read_bushfire
 from arcgis_hub.layers import FeedResult
@@ -30,6 +31,8 @@ EXIT_CREDENTIAL = 3
 USER_ENV = "ARCGIS_HUB_USERNAME"
 PASSWORD_ENV = "ARCGIS_HUB_PASSWORD"
 FEEDS = ("accu", "bushfire")
+LOCK_WAIT_S = 900.0
+LOCK_POLL_S = 5.0
 REPO_CONTENT = Path(__file__).resolve().parents[2] / "content"
 
 ClientFactory = Callable[[Settings], HubClient]
@@ -59,18 +62,32 @@ def read_feed(feed: str, settings: Settings, paths: Paths, today: date) -> FeedR
 
 
 @contextmanager
-def hub_lock(path: Path) -> Iterator[bool]:
+def hub_lock(path: Path, wait_s: float, poll_s: float) -> Iterator[bool]:
+    """Yield True with the lock held, or False if another process keeps it for wait_s."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as handle:
+        deadline = time.monotonic() + wait_s
+        waiting = False
+        acquired = False
+        while not acquired:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                acquired = True
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    break
+                if not waiting:
+                    print(
+                        "another arcgis-hub publish is running; waiting for it to finish",
+                        flush=True,
+                    )
+                    waiting = True
+                time.sleep(poll_s)
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            yield False
-            return
-        try:
-            yield True
+            yield acquired
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            if acquired:
+                fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -95,11 +112,15 @@ def _publish(
     today: date,
 ) -> int:
     started = datetime.now(UTC)
-    with hub_lock(paths.lock_file) as acquired:
-        if not acquired:
-            print("another arcgis-hub publish is running; nothing to do")
-            return EXIT_OK
+    with hub_lock(paths.lock_file, LOCK_WAIT_S, LOCK_POLL_S) as acquired:
         paths.ensure_layout()
+        if not acquired:
+            timeout = LockTimeoutError(
+                f"another publish held the lock for {LOCK_WAIT_S:.0f} seconds"
+            )
+            print(f"{type(timeout).__name__}: {timeout}", file=sys.stderr)
+            write_run(paths.runs, feed, started, datetime.now(UTC), None, timeout)
+            return EXIT_FAIL
         outcome: Outcome | None = None
         error: BaseException | None = None
         code = EXIT_OK

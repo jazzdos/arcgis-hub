@@ -6,7 +6,8 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 import pyogrio
-from shapely.geometry import Polygon
+import pytest
+from shapely.geometry import MultiPolygon, Polygon, box
 
 from arcgis_hub.fgdb import directory_bytes, write_zipped_fgdb
 from arcgis_hub.layers import Layer
@@ -34,6 +35,24 @@ def test_feature_layer_round_trip(tmp_path: Path) -> None:
     back = pyogrio.read_dataframe(gdb, layer="fire_postal_areas")
     assert "max_buildings_exposed" in back.columns
     assert back.crs.to_epsg() == 4326
+
+
+def test_mixed_polygons_and_multipolygons_are_written_as_multipolygon(tmp_path: Path) -> None:
+    hole = [(117.2, -32.8), (117.4, -32.8), (117.4, -32.6), (117.2, -32.6)]
+    geometries = [
+        box(115, -33, 116, -32),
+        Polygon(box(117, -33, 118, -32).exterior.coords, [hole]),
+        MultiPolygon([box(119, -33, 119.5, -32.5), box(120, -33, 120.25, -32.75)]),
+    ]
+    frame = gpd.GeoDataFrame({"a": [1, 2, 3]}, geometry=geometries, crs="EPSG:4326")
+    zip_path = write_zipped_fgdb(_layer("areas", frame, "feature"), tmp_path / "w")
+    back = pyogrio.read_dataframe(_unzip(zip_path, tmp_path / "out"), layer="areas")
+    assert len(back) == 3
+    assert list(back.geom_type) == ["MultiPolygon"] * 3
+    assert back.crs.to_epsg() == 4326
+    # Planar area in degrees is only used to compare each geometry with itself.
+    for written, original in zip(back.geometry, geometries, strict=True):
+        assert written.area == pytest.approx(original.area, rel=0, abs=1e-9)
 
 
 def test_table_round_trip_narrows_int64(tmp_path: Path) -> None:

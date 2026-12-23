@@ -35,11 +35,12 @@ class FakeClient:
         return f"item{self._next:03d}"
 
     def items(self, tag: str) -> list[ItemInfo]:
-        return [
-            ItemInfo(i, s["type"], s["title"], tuple(s["tags"]), int(s["size"]), s["access"])
-            for i, s in self.store.items()
-            if tag in s["tags"]
-        ]
+        return [self.item(i) for i, s in self.store.items() if tag in s["tags"]]
+
+    def item(self, item_id: str) -> ItemInfo:
+        s = self.store[item_id]
+        tags = tuple(s["tags"])
+        return ItemInfo(item_id, s["type"], s["title"], tags, int(s["size"]), s["access"])
 
     def add_fgdb(self, zip_path: Path, title: str, tags: Sequence[str], folder: str) -> str:
         self.calls.append(f"add {title}")
@@ -62,7 +63,7 @@ class FakeClient:
         self.store[item_id] = {
             "type": "Feature Service",
             "title": source["title"],
-            "tags": source["tags"],
+            "tags": (),  # the hub must set them: AGOL is not relied on to copy them
             "size": source["size"] * 2,
             "access": "private",
             "rows": zip_rows(source["zip"]),
@@ -81,6 +82,8 @@ class FakeClient:
 
     def update_metadata(self, item_id: str, properties: Mapping[str, str]) -> None:
         self.store[item_id]["metadata"] = dict(properties)
+        if "tags" in properties:
+            self.store[item_id]["tags"] = tuple(properties["tags"].split(","))
 
     def make_private(self, item_id: str) -> None:
         self.store[item_id]["access"] = "private"
